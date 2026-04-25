@@ -9,12 +9,16 @@ run_sql() {
 }
 
 initialize_database() {
-	run_sql "CREATE TABLE IF NOT EXISTS users (
-		user_id SERIAL PRIMARY KEY,
-		username VARCHAR(22) UNIQUE NOT NULL,
-		games_played INT NOT NULL DEFAULT 0,
-		best_game INT
-	);" >/dev/null
+	TABLE_EXISTS=$(run_sql "SELECT to_regclass('public.users');")
+
+	if [[ -z "$TABLE_EXISTS" ]]; then
+		run_sql "CREATE TABLE users (
+			user_id SERIAL PRIMARY KEY,
+			username VARCHAR(22) UNIQUE NOT NULL,
+			games_played INT NOT NULL DEFAULT 0,
+			best_game INT
+		);" >/dev/null
+	fi
 }
 
 escape_sql() {
@@ -37,7 +41,7 @@ else
 	printf "Welcome back, %s! You have played %s games, and your best game took %s guesses.\n" "$USERNAME" "$GAMES_PLAYED" "$BEST_GAME"
 fi
 
-SECRET_NUMBER=$((RANDOM % 1000 + 1))
+SECRET_NUMBER=${SECRET_NUMBER:-$((RANDOM % 1000 + 1))}
 NUMBER_OF_GUESSES=0
 
 printf "Guess the secret number between 1 and 1000:\n"
